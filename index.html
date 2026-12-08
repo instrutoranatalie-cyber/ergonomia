@@ -1,0 +1,752 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detetives da Ergonomia</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef1f5;
+  color: #263449;
+}
+
+header {
+  background: #263d58;
+  color: white;
+  padding: 25px 15px;
+  text-align: center;
+}
+
+header h1 { margin: 0 0 8px; font-size: 27px; }
+header p { margin: 0; color: #dce6f0; }
+
+.container {
+  max-width: 1050px;
+  margin: auto;
+  padding: 20px;
+}
+
+.panel {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  box-shadow: 0 3px 12px #0000000d;
+}
+
+.progress {
+  height: 9px;
+  background: #dce3eb;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.progress div {
+  height: 100%;
+  background: #397c9e;
+  width: 0%;
+  transition: .3s;
+}
+
+.phase-info {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-weight: bold;
+  color: #39718e;
+}
+
+h2 { margin-top: 0; }
+
+.offices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.office {
+  border: 2px solid #dce3eb;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fafbfd;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.office:hover { border-color: #397c9e; }
+
+.office.selected {
+  border: 3px solid #397c9e;
+  background: #edf6fa;
+}
+
+.office h3 {
+  text-align: center;
+  margin: 5px 0 12px;
+}
+
+.scene {
+  width: 100%;
+  display: block;
+  border-radius: 8px;
+  background: #e8edf1;
+}
+
+.scene text {
+  font-family: Arial, sans-serif;
+}
+
+.instruction {
+  color: #526174;
+  line-height: 1.5;
+}
+
+button {
+  background: #315f80;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 13px 20px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+button:hover { background: #244761; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.secondary {
+  background: #697b8d;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.option {
+  border: 1px solid #d6dee7;
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+  background: #fafbfd;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+
+.option:has(input:checked) {
+  background: #eaf3f8;
+  border-color: #397c9e;
+}
+
+.option input { margin-top: 3px; }
+
+textarea {
+  width: 100%;
+  min-height: 95px;
+  border: 1px solid #ccd5df;
+  border-radius: 8px;
+  padding: 12px;
+  font: inherit;
+  resize: vertical;
+}
+
+.feedback {
+  padding: 15px;
+  margin-top: 15px;
+  border-radius: 8px;
+  line-height: 1.5;
+}
+
+.correct { background: #e5f4e9; color: #245b36; }
+.incorrect { background: #fff1df; color: #80501d; }
+
+.hidden { display: none; }
+
+.final-score {
+  font-size: 25px;
+  font-weight: bold;
+  color: #315f80;
+}
+
+@media(max-width: 650px) {
+  .offices, .options { grid-template-columns: 1fr; }
+  header h1 { font-size: 22px; }
+  .container { padding: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🔎 DETETIVES DA ERGONOMIA</h1>
+  <p>Missão: encontrar o que está colocando a saúde em risco!</p>
+</header>
+
+<div class="container">
+
+<div id="intro" class="panel">
+  <h2>Bem-vindos à investigação!</h2>
+  <p class="instruction">
+    Vocês foram convocados para investigar diferentes ambientes de trabalho.
+    Em cada missão, dois escritórios serão apresentados. Um deles apresenta
+    condições adequadas de saúde e ergonomia. O outro esconde problemas que
+    podem prejudicar os trabalhadores.
+  </p>
+  <p><strong>Como jogar:</strong></p>
+  <ol>
+    <li>Observe atentamente as duas ilustrações.</li>
+    <li>Escolha o escritório que apresenta problemas.</li>
+    <li>Marque todas as situações inadequadas que conseguir identificar.</li>
+    <li>Explique por que essas situações representam riscos à saúde.</li>
+    <li>Avance para a próxima missão!</li>
+  </ol>
+  <p>⚠️ Atenção: alguns problemas são discretos e podem parecer normais no dia a dia.</p>
+  <button onclick="startGame()">INICIAR INVESTIGAÇÃO</button>
+</div>
+
+<div id="game" class="hidden">
+
+  <div class="panel">
+    <div class="phase-info">
+      <span id="phaseName"></span>
+      <span id="score">Pontuação: 0</span>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <p class="instruction" id="phaseInstruction"></p>
+  </div>
+
+  <div class="panel">
+    <h2>1. Observe os ambientes</h2>
+    <p class="instruction">
+      Qual dos dois escritórios apresenta condições inadequadas?
+      Clique na imagem correspondente.
+    </p>
+    <div class="offices" id="offices"></div>
+  </div>
+
+  <div id="investigation" class="panel hidden">
+    <h2>2. Investigue os problemas</h2>
+    <p class="instruction">
+      Selecione todas as situações que você identificou no escritório.
+      Cuidado: existem alternativas que parecem problemas, mas não são!
+    </p>
+    <div class="options" id="options"></div>
+
+    <h2>3. Apresente suas justificativas</h2>
+    <p class="instruction">
+      Explique por que as situações identificadas podem prejudicar a saúde
+      ou a segurança dos trabalhadores. Não basta apenas dizer que estão erradas!
+    </p>
+    <textarea id="justification"
+      placeholder="Escreva aqui sua análise e explique quais seriam as medidas adequadas..."></textarea>
+
+    <button onclick="checkAnswer()">FINALIZAR INVESTIGAÇÃO</button>
+  </div>
+
+  <div id="feedback" class="hidden"></div>
+
+  <div id="nextArea" class="hidden">
+    <button onclick="nextPhase()">PRÓXIMA MISSÃO →</button>
+  </div>
+
+</div>
+
+<div id="final" class="panel hidden">
+  <h2>🏆 Investigação concluída!</h2>
+  <p>Vocês finalizaram todas as missões.</p>
+  <p class="final-score" id="finalScore"></p>
+  <p id="finalMessage"></p>
+  <p class="instruction">
+    Lembre-se: nem todos os riscos são evidentes. Muitas situações
+    aparentemente normais podem causar desconforto, acidentes e problemas
+    de saúde ao longo do tempo.
+  </p>
+  <button onclick="location.reload()">JOGAR NOVAMENTE</button>
+</div>
+
+</div>
+
+<script>
+
+// ILUSTRAÇÕES VETORIAIS DOS ESCRITÓRIOS
+
+function drawOffice(bad, phase) {
+
+  const details = [
+    bad ? "🪑" : "🪑",
+    bad ? "💻" : "💻",
+    bad ? "☀️" : "🌤️",
+    bad ? "📦" : "🪴",
+    bad ? "🪢" : "🪴",
+    bad ? "🌡️" : "🌬️"
+  ];
+
+  let person = bad
+    ? `<circle cx="270" cy="130" r="19" fill="#e4ad87"/>
+       <path d="M255 150 Q220 190 260 205 L295 195 L290 155"
+       fill="#c17c65" stroke="#654b44" stroke-width="3"/>
+       <path d="M260 202 L255 230" stroke="#654b44" stroke-width="8"/>`
+    : `<circle cx="270" cy="125" r="19" fill="#e4ad87"/>
+       <path d="M270 145 L270 195" stroke="#4e7895" stroke-width="29" stroke-linecap="round"/>
+       <path d="M270 190 L270 230" stroke="#654b44" stroke-width="8"/>`;
+
+  let issue = "";
+
+  const visuals = [
+    bad
+      ? `<path d="M240 205 L225 225" stroke="#654b44" stroke-width="9"/>
+         <path d="M225 225 L200 225" stroke="#654b44" stroke-width="8"/>
+         <path d="M310 235 L340 235" stroke="#654b44" stroke-width="8"/>
+         <text x="30" y="65" font-size="19">↘</text>`
+      : `<path d="M270 200 L270 235" stroke="#654b44" stroke-width="8"/>
+         <path d="M270 235 L300 235" stroke="#654b44" stroke-width="8"/>`,
+
+    bad
+      ? `<rect x="300" y="105" width="65" height="42" fill="#64798c" stroke="#293e50" stroke-width="4"/>
+         <path d="M300 95 L365 155" stroke="#ffffff" stroke-width="5"/>`
+      : `<rect x="300" y="125" width="65" height="42" fill="#64798c" stroke="#293e50" stroke-width="4"/>`,
+
+    bad
+      ? `<circle cx="90" cy="90" r="27" fill="#f5c94d"/>
+         <path d="M110 70 L180 120" stroke="#f4c64e" stroke-width="12" opacity=".7"/>`
+      : `<circle cx="90" cy="90" r="25" fill="#f5c94d" opacity=".5"/>`,
+
+    bad
+      ? `<rect x="20" y="205" width="60" height="45" fill="#b88b62"/>
+         <rect x="30" y="170" width="55" height="35" fill="#c29b72"/>`
+      : `<path d="M45 205 Q15 165 55 150 Q95 170 65 205" fill="#54876a"/>`,
+
+    bad
+      ? `<path d="M360 205 Q390 230 350 250 Q330 255 365 270" fill="none" stroke="#303c49" stroke-width="7"/>
+         <path d="M365 270 L385 270" stroke="#303c49" stroke-width="7"/>`
+      : `<path d="M360 215 Q380 185 395 215 Q380 240 360 215" fill="#568e70"/>`,
+
+    bad
+      ? `<rect x="390" y="75" width="30" height="45" rx="5" fill="#c87559"/>
+         <path d="M395 65 L415 65" stroke="#c87559" stroke-width="5"/>`
+      : `<circle cx="405" cy="95" r="18" fill="#8ab7c8"/>
+         <path d="M405 77 L405 113 M387 95 L423 95" stroke="white" stroke-width="3"/>`
+  ];
+
+  issue = visuals[phase];
+
+  return `
+  <svg class="scene" viewBox="0 0 440 290"
+       xmlns="http://www.w3.org/2000/svg">
+
+    <rect width="440" height="290" fill="#e9eff2"/>
+    <rect x="10" y="10" width="420" height="220"
+          rx="5" fill="#dce8ed"/>
+
+    <rect x="25" y="25" width="125" height="90"
+          fill="#a9c7d4" stroke="#627e8c" stroke-width="5"/>
+    <path d="M87 25 V115 M25 70 H150"
+          stroke="#627e8c" stroke-width="4"/>
+
+    <rect x="0" y="230" width="440" height="60" fill="#b9a58f"/>
+
+    <rect x="160" y="180" width="230" height="13" rx="3" fill="#947c67"/>
+    <path d="M180 193 V255 M370 193 V255"
+          stroke="#745c49" stroke-width="9"/>
+
+    <rect x="300" y="115" width="65" height="45"
+          fill="#64798c" stroke="#293e50" stroke-width="4"/>
+    <path d="M330 160 V180" stroke="#293e50" stroke-width="5"/>
+
+    <rect x="185" y="185" width="75" height="8" fill="#e4c59d"/>
+
+    <rect x="200" y="190" width="12" height="40" fill="#516a7a"/>
+    <rect x="220" y="190" width="12" height="40" fill="#516a7a"/>
+
+    <path d="M240 215 Q215 245 245 260"
+          stroke="#516a7a" stroke-width="8" fill="none"/>
+    <path d="M235 240 L275 240"
+          stroke="#516a7a" stroke-width="8"/>
+
+    ${person}
+    ${issue}
+
+    <rect x="0" y="267" width="440" height="23" fill="#263d58"/>
+    <text x="220" y="283" text-anchor="middle"
+          fill="white" font-size="11">
+      AMBIENTE DE TRABALHO
+    </text>
+  </svg>`;
+}
+
+
+// MISSÕES E GABARITO
+
+const phases = [
+
+{
+ name:"Missão 1 — A estação de trabalho",
+ instruction:"Analise a postura, a posição dos equipamentos e os apoios utilizados durante o trabalho.",
+ errors:[
+  "Monitor fora da altura adequada para os olhos",
+  "Pés sem apoio adequado no chão",
+  "Costas sem apoio no encosto da cadeira"
+ ],
+ distractors:[
+  "Uso de cadeira com regulagem de altura",
+  "Teclado posicionado próximo ao corpo"
+ ],
+ explanation:"O monitor deve ficar em altura e distância que permitam manter o pescoço em posição confortável. Os pés precisam de apoio estável e a cadeira deve oferecer suporte adequado às costas."
+},
+
+{
+ name:"Missão 2 — A iluminação escondida",
+ instruction:"Observe a iluminação, a posição da tela e as condições de visualização do ambiente.",
+ errors:[
+  "Reflexo da janela diretamente na tela do computador",
+  "Iluminação insuficiente na área de trabalho",
+  "Tela posicionada de forma que provoca esforço visual"
+ ],
+ distractors:[
+  "Entrada de luz natural controlada",
+  "Luminária posicionada sem causar ofuscamento"
+ ],
+ explanation:"Reflexos e iluminação inadequada podem causar desconforto visual, fadiga e dores de cabeça. A iluminação precisa ser suficiente e bem distribuída."
+},
+
+{
+ name:"Missão 3 — O perigo da organização",
+ instruction:"Observe a circulação, os materiais e os objetos utilizados no escritório.",
+ errors:[
+  "Cabos atravessando a área de circulação",
+  "Caixas e materiais obstruindo a passagem",
+  "Objetos de uso frequente posicionados longe do alcance"
+ ],
+ distractors:[
+  "Materiais organizados em gavetas identificadas",
+  "Corredores livres para circulação"
+ ],
+ explanation:"Cabos e objetos no caminho aumentam o risco de tropeços e quedas. Materiais frequentemente utilizados devem ficar em locais acessíveis, evitando movimentos repetitivos e posturas forçadas."
+},
+
+{
+ name:"Missão 4 — O ambiente invisível",
+ instruction:"Nem todos os problemas são visíveis à primeira vista. Observe as condições ambientais do escritório.",
+ errors:[
+  "Ambiente sem ventilação ou circulação de ar adequada",
+  "Temperatura desconfortável durante o expediente",
+  "Ruído constante que prejudica a concentração"
+ ],
+ distractors:[
+  "Ambiente com circulação de ar adequada",
+  "Presença de plantas sem obstruir a circulação"
+ ],
+ explanation:"Ventilação, temperatura e ruído influenciam diretamente o conforto, a concentração e o bem-estar. Um ambiente saudável precisa oferecer condições ambientais adequadas."
+},
+
+{
+ name:"Missão 5 — A rotina que cansa",
+ instruction:"Observe os hábitos dos trabalhadores e a maneira como a rotina está organizada.",
+ errors:[
+  "Trabalhador permanece sentado por longos períodos sem pausas",
+  "Ausência de alternância de postura ou movimentação",
+  "Atividade repetitiva sem oportunidades de recuperação"
+ ],
+ distractors:[
+  "Pausas curtas para movimentação ao longo do expediente",
+  "Alternância entre atividades quando possível"
+ ],
+ explanation:"Permanecer muito tempo na mesma posição e realizar movimentos repetitivos pode causar fadiga e desconforto musculoesquelético. Pausas e alternância de tarefas ajudam a reduzir esses riscos."
+},
+
+{
+ name:"Missão 6 — O detalhe que ninguém percebe",
+ instruction:"Esta é a última missão. Investigue os detalhes que parecem normais, mas podem comprometer a saúde e a segurança.",
+ errors:[
+  "Materiais pesados armazenados em local muito alto",
+  "Produtos de limpeza armazenados próximos aos alimentos",
+  "Ausência de espaço adequado para movimentar as pernas"
+ ],
+ distractors:[
+  "Produtos de limpeza identificados e armazenados separadamente",
+  "Materiais de uso diário organizados em local acessível"
+ ],
+ explanation:"Materiais pesados em locais altos aumentam o risco de acidentes. Produtos de limpeza devem ser armazenados corretamente e separados de alimentos. O espaço sob a mesa deve permitir movimentação confortável das pernas."
+}
+
+];
+
+let current = 0;
+let totalScore = 0;
+let selectedOffice = null;
+let locked = false;
+
+
+// INÍCIO
+
+function startGame() {
+ document.getElementById("intro").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ loadPhase();
+}
+
+
+// DESENHA AS DUAS CENAS
+
+function loadPhase() {
+
+ locked = false;
+ selectedOffice = null;
+
+ const p = phases[current];
+
+ document.getElementById("phaseName").textContent =
+   p.name;
+
+ document.getElementById("phaseInstruction").textContent =
+   p.instruction;
+
+ document.getElementById("score").textContent =
+   "Pontuação: " + totalScore;
+
+ document.getElementById("progressBar").style.width =
+   ((current + 1) / phases.length * 100) + "%";
+
+ document.getElementById("investigation").classList.add("hidden");
+ document.getElementById("feedback").classList.add("hidden");
+ document.getElementById("nextArea").classList.add("hidden");
+
+ const order = Math.random() < .5
+   ? [false,true]
+   : [true,false];
+
+ const offices = document.getElementById("offices");
+ offices.innerHTML = "";
+
+ order.forEach((bad, i) => {
+
+   const card = document.createElement("div");
+   card.className = "office";
+   card.innerHTML = `
+     <h3>Escritório ${i === 0 ? "A" : "B"}</h3>
+     ${drawOffice(bad, current)}
+     <p class="instruction" style="text-align:center">
+       Clique para selecionar este ambiente
+     </p>
+   `;
+
+   card.onclick = () => selectOffice(bad, card);
+
+   offices.appendChild(card);
+ });
+
+}
+
+
+// SELECIONA O AMBIENTE
+
+function selectOffice(bad, card) {
+
+ if (locked) return;
+
+ selectedOffice = bad;
+
+ document.querySelectorAll(".office").forEach(el =>
+   el.classList.remove("selected")
+ );
+
+ card.classList.add("selected");
+
+ document.getElementById("investigation").classList.remove("hidden");
+
+ document.getElementById("investigation").scrollIntoView({
+   behavior:"smooth"
+ });
+
+ buildOptions();
+}
+
+
+// MONTA AS ALTERNATIVAS
+
+function buildOptions() {
+
+ const p = phases[current];
+ const options = document.getElementById("options");
+
+ options.innerHTML = "";
+
+ const all = [
+   ...p.errors.map((v,i)=>({text:v,correct:true,id:i})),
+   ...p.distractors.map((v,i)=>({text:v,correct:false,id:i}))
+ ].sort(()=>Math.random()-.5);
+
+ all.forEach((item,i)=>{
+
+   const label = document.createElement("label");
+   label.className = "option";
+
+   label.innerHTML = `
+     <input type="checkbox"
+       value="${item.correct ? "E"+item.id : "D"+item.id}">
+     <span>${item.text}</span>
+   `;
+
+   options.appendChild(label);
+ });
+
+ document.getElementById("justification").value = "";
+}
+
+
+// CORRIGE A INVESTIGAÇÃO
+
+function checkAnswer() {
+
+ if (locked) return;
+
+ const justification =
+   document.getElementById("justification").value.trim();
+
+ if (!selectedOffice && selectedOffice !== false) {
+   alert("Selecione primeiro o escritório inadequado.");
+   return;
+ }
+
+ if (justification.length < 20) {
+   alert("Escreva uma justificativa um pouco mais completa antes de finalizar.");
+   return;
+ }
+
+ const checks = [
+   ...document.querySelectorAll("#options input")
+ ];
+
+ const selected = checks.filter(c=>c.checked).map(c=>c.value);
+
+ const errors = phases[current].errors;
+ const correct = errors.map((e,i)=>"E"+i);
+
+ if (selected.length === 0) {
+   alert("Selecione pelo menos uma situação que você identificou.");
+   return;
+ }
+
+ let points = 0;
+
+ // Identificação do ambiente
+ if (selectedOffice === true) points += 2;
+
+ // Identificação dos erros
+ correct.forEach(id=>{
+   if(selected.includes(id)) points += 2;
+ });
+
+ // Penalidade por selecionar alternativas corretas
+ selected.forEach(id=>{
+   if(id.startsWith("D")) points -= 1;
+ });
+
+ // Pontuação da justificativa
+ if(justification.length >= 60) points += 2;
+
+ points = Math.max(0,points);
+ totalScore += points;
+
+ locked = true;
+
+ const missed = correct.filter(id=>!selected.includes(id)).length;
+ const falseSelections = selected.filter(id=>id.startsWith("D")).length;
+
+ let result = `
+   <div class="feedback ${missed===0 && falseSelections===0 && selectedOffice===true ? "correct":"incorrect"}">
+     <h3>Resultado da missão: ${points} pontos</h3>
+     <p><strong>Ambiente inadequado:</strong>
+     ${selectedOffice ? "Identificado corretamente!" : "Atenção! O outro ambiente era o inadequado."}</p>
+
+     <p><strong>Problemas que deveriam ser identificados:</strong></p>
+     <ul>
+       ${errors.map(e=>`<li>${e}</li>`).join("")}
+     </ul>
+
+     <p><strong>Análise técnica:</strong> ${phases[current].explanation}</p>
+
+     <p><strong>Alternativas que não representavam problemas:</strong>
+     ${phases[current].distractors.join("; ")}.</p>
+
+     <p>Agora compare a resposta da equipe com o gabarito e discuta
+     quais pontos poderiam ter passado despercebidos.</p>
+   </div>
+ `;
+
+ document.getElementById("feedback").innerHTML = result;
+ document.getElementById("feedback").classList.remove("hidden");
+ document.getElementById("feedback").scrollIntoView({behavior:"smooth"});
+
+ document.getElementById("nextArea").classList.remove("hidden");
+ document.getElementById("score").textContent =
+   "Pontuação: " + totalScore;
+
+ document.querySelectorAll("#options input").forEach(c=>c.disabled=true);
+ document.getElementById("justification").disabled = true;
+
+}
+
+
+// PRÓXIMA MISSÃO
+
+function nextPhase() {
+
+ current++;
+
+ if(current >= phases.length) {
+   showFinal();
+   return;
+ }
+
+ document.getElementById("justification").disabled = false;
+ loadPhase();
+
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+
+// RESULTADO FINAL
+
+function showFinal() {
+
+ document.getElementById("game").classList.add("hidden");
+ document.getElementById("final").classList.remove("hidden");
+
+ const max = phases.length * 10;
+
+ document.getElementById("finalScore").textContent =
+   totalScore + " pontos";
+
+ let message = "";
+
+ if(totalScore >= max*.8) {
+   message = "Excelente investigação! Vocês demonstraram muita atenção aos detalhes e conhecimento sobre saúde e ergonomia.";
+ } else if(totalScore >= max*.5) {
+   message = "Boa investigação! Vocês identificaram vários riscos, mas alguns detalhes ainda merecem atenção.";
+ } else {
+   message = "Missão concluída! Agora vocês já sabem que um ambiente saudável exige atenção a muitos detalhes.";
+ }
+
+ document.getElementById("finalMessage").textContent = message;
+
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+</script>
+</body>
+</html>
